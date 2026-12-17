@@ -82,3 +82,21 @@ describe("session transcript files", () => {
     expect(readSessionTranscriptMessages(join(root, "missing.jsonl"))).toEqual([]);
   });
 });
+
+describe("transcript images", () => {
+  it("keeps a small image and omits one too large to send whole", async () => {
+    const sessionFile = join(root, "images.jsonl");
+    const small = Buffer.alloc(64, 1).toString("base64");
+    const large = Buffer.alloc(40_000, 2).toString("base64");
+    await writeFile(sessionFile, [
+      JSON.stringify({ type: "message", id: "msg_1", timestamp: "2026-05-09T00:00:01.000Z", message: { role: "user", content: [{ type: "image", data: small, mimeType: "image/png" }] } }),
+      JSON.stringify({ type: "message", id: "msg_2", timestamp: "2026-05-09T00:00:02.000Z", message: { role: "user", content: [{ type: "image", data: large, mimeType: "image/png" }] } }),
+    ].join("\n"), "utf8");
+
+    const messages = await readSessionTranscriptMessages(sessionFile);
+
+    // A truncated base64 payload would render as a broken image, so oversized images are dropped.
+    expect(messages[0]?.content).toEqual([{ type: "image", data: small, mimeType: "image/png" }]);
+    expect(messages[1]?.content).toEqual([]);
+  });
+});

@@ -48,7 +48,7 @@ export function transcriptContent(content: unknown): TranscriptContentBlock[] {
     if (record.type === "image") {
       const data = readString(record.data);
       const mimeType = readString(record.mimeType);
-      return data && mimeType ? [{ type: "image", data: previewString(data).value, mimeType } satisfies TranscriptContentBlock] : [];
+      return data && mimeType && !previewString(data).truncated ? [{ type: "image", data, mimeType } satisfies TranscriptContentBlock] : [];
     }
     return [];
   });
